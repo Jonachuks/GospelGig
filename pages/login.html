@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | GospelGig</title>
+    <link rel="stylesheet" href="../css/login-style.css">
+    <link rel="stylesheet" href="../css/modal.css">
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="login-box">
+            <a href="../index.html" class="back-home">← Back to Home</a>
+            <h2>Welcome Back</h2>
+            <p>Log in to book or manage your profile</p>
+
+            <form id="login-form">
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" placeholder="pastor@church.com" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn-login">Login</button>
+            </form>
+
+            <div class="login-footer">
+                <p>Don't have an account? <a href="#" id="openModal" class="register-link">Register here</a></p>
+
+                <div style="text-align: right; margin-bottom: 20px;">
+                    <a href="forgot-password.html" style="color: #10b981; text-decoration: none; font-size: 0.9rem;">
+                        Forgot Password?
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registration Choice Modal -->
+    <div id="signUpModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Join GospelGig</h2>
+            <p>Choose how you want to use the platform:</p>
+            
+            <div class="selection-grid">
+                <a href="instrumentalist-reg.html" class="choice-card">
+                    <span class="icon">🎸</span>
+                    <h3>Instrumentalist</h3>
+                    <p>I want to be booked for services</p>
+                </a>
+
+                <a href="event-organizer-reg.html" class="choice-card">
+                    <span class="icon">⛪</span>
+                    <h3>Event Organizer</h3>
+                    <p>I want to book musicians</p>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, sendEmailVerification } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        // Your Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Modal controls
+        const modal = document.getElementById("signUpModal");
+        const openModalBtn = document.getElementById("openModal");
+        const closeBtn = document.querySelector(".close-btn");
+
+        openModalBtn.onclick = () => { modal.style.display = "flex"; };
+        closeBtn.onclick = () => { modal.style.display = "none"; };
+        window.onclick = (event) => {
+            if (event.target === modal) modal.style.display = "none";
+        };
+
+        // Listen for auth state changes (runs on page load and after login)
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // User is signed in
+                if (!user.emailVerified) {
+                    alert("Your email is not yet verified. Please check your inbox/spam and click the verification link.");
+                    sendEmailVerification(user).catch(err => console.error("Resend failed", err));
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/user/${user.uid}`);
+                    if (!response.ok) throw new Error('Unable to fetch user role');
+                    const data = await response.json();
+                    const role = data.role;
+
+                    alert("Login successful! Redirecting...");
+                    if (role === 'instrumentalist') {
+                        window.location.href = "/pages/musician-dashboard.html";
+                    } else {
+                        window.location.href = "/pages/dashboard.html";
+                    }
+                } catch (err) {
+                    console.error('Error fetching role:', err);
+                    alert("Could not determine your profile type. Redirecting to dashboard.");
+                    window.location.href = "/pages/dashboard.html";
+                }
+            }
+            // If no user → stay on login page
+        });
+
+        // Handle form submission
+        document.getElementById("login-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                // onAuthStateChanged will handle redirect after successful login
+                // No need for manual redirect here
+            } catch (error) {
+                console.error("Login error:", error);
+
+                let message = "Login failed. Please try again.";
+                if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password") {
+                    message = "Incorrect email or password.";
+                } else if (error.code === "auth/invalid-email") {
+                    message = "Invalid email format.";
+                } else if (error.code === "auth/too-many-requests") {
+                    message = "Too many failed attempts. Try again later or reset password.";
+                }
+
+                alert(message);
+            }
+        });
+    </script>
+
+</body>
+</html>

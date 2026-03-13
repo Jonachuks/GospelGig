@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizer Dashboard - GospelGig</title>
+    <style>
+        :root { --primary: #FFD700; --dark: #1a1a1a; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; display: flex; height: 100vh; }
+        
+        /* SIDEBAR */
+        .sidebar { 
+            width: 260px; background: var(--dark); color: white; padding: 20px; 
+            display: flex; flex-direction: column; height: 100%; position: fixed; 
+        }
+        .sidebar h2 { color: var(--primary); font-size: 1.5rem; margin-bottom: 30px; }
+        .nav-item { 
+            padding: 15px; color: #bbb; text-decoration: none; border-radius: 8px; 
+            margin-bottom: 5px; cursor: pointer; transition: 0.3s; display: block;
+        }
+        .nav-item:hover, .nav-item.active { background: #333; color: white; }
+        .nav-item i { margin-right: 10px; }
+        .logout { margin-top: auto; color: #ff4d4d; }
+
+        /* MAIN CONTENT */
+        .main-content { margin-left: 260px; flex: 1; padding: 40px; overflow-y: auto; }
+        .content-section { display: none; animation: fadeIn 0.3s ease; }
+        .content-section.active { display: block; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .card { 
+            background: white; padding: 25px; border-radius: 12px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; 
+        }
+        .btn-action { 
+            background: var(--dark); color: white; border: none; padding: 10px 20px; 
+            border-radius: 6px; cursor: pointer; font-weight: bold; 
+        }
+        .btn-confirm { background: #2e7d32; color: white; }
+        
+        input, textarea { width: 100%; padding: 12px; margin: 10px 0 20px; border: 1px solid #ddd; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <h2>GospelGig</h2>
+        <a href="../index.html" class="nav-item">🏠 Home</a>
+        <div class="nav-item active" onclick="showSection('bookings', this)">📅 My Bookings</div>
+        <div class="nav-item" onclick="showSection('favorites', this)">❤️ My Favorites</div>
+        <div class="nav-item" onclick="showSection('profile', this)">👤 Update Profile</div>
+        <div class="nav-item" onclick="showSection('security', this)">🔒 Change Password</div>
+        <div class="nav-item" onclick="showSection('help', this)">❓ Help & Support</div>
+        <div class="nav-item logout" onclick="handleLogout()">🚪 Logout</div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        
+        <!-- BOOKINGS -->
+        <div id="bookings" class="content-section active">
+            <h1>Active Bookings</h1>
+            <div class="card" style="border-left: 5px solid var(--primary);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                    <div>
+                        <h3 style="margin:0">Samuel Okon (Drummer)</h3>
+                        <p style="color:#666">Status: <span style="color:#2e7d32; font-weight:bold;">Escrow Protected 🔒</span></p>
+                        <p>📞 Contact: <strong>0801 234 5678</strong></p>
+                        <p>📅 Event Date: March 28, 2026</p>
+                    </div>
+                    <button class="btn-action btn-confirm" onclick="confirmArrival()">Confirm Attendance</button>
+                </div>
+            </div>
+
+            <!-- Add more booking cards here as needed -->
+        </div>
+
+        <!-- FAVORITES -->
+        <div id="favorites" class="content-section">
+            <h1>My Favorite Musicians</h1>
+            <p>Quick access to your saved talent. <a href="favorites.html" style="color: var(--primary);">View all favorites</a></p>
+            <div id="favorites-list">
+                <!-- Favorites will be loaded here -->
+            </div>
+        </div>
+
+        <!-- UPDATE PROFILE -->
+        <div id="profile" class="content-section">
+            <h1>Update Profile</h1>
+            <div class="card">
+                <label>Full Name / Church Name</label>
+                <input type="text" value="Pastor Tunde">
+                <label>Phone Number</label>
+                <input type="text" value="08012345678">
+                <label>Default Venue Address</label>
+                <textarea rows="3">RCCG Grace Parish, Ikeja, Lagos</textarea>
+                <button class="btn-action" style="background:#2e7d32">Save Changes</button>
+            </div>
+        </div>
+
+        <!-- CHANGE PASSWORD -->
+        <div id="security" class="content-section">
+            <h1>Security</h1>
+            <div class="card">
+                <label>Current Password</label>
+                <input type="password" placeholder="••••••">
+                <label>New Password</label>
+                <input type="password" placeholder="Min 8 characters">
+                <label>Confirm New Password</label>
+                <input type="password">
+                <button class="btn-action">Update Password</button>
+            </div>
+        </div>
+
+        <!-- HELP & SUPPORT -->
+        <div id="help" class="content-section">
+            <h1>Help & Support</h1>
+            <div class="card">
+                <h3>Frequently Asked Questions</h3>
+                <p><strong>How do I release payment?</strong><br>
+                Click the "Confirm Attendance" button on your active bookings once the musician has performed.</p>
+                <p><strong>What is Escrow?</strong><br>
+                GospelGig holds your money safely and only pays the musician after you confirm they arrived.</p>
+                <hr>
+                <h3>Need more help?</h3>
+                <p>Contact our support team at: <strong>support@gospelgig.com</strong></p>
+                <button class="btn-action" onclick="alert('Support ticket created! We will contact you soon.')">Open Dispute Form</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Protect dashboard
+        onAuthStateChanged(auth, (user) => {
+            if (!user || !user.emailVerified) {
+                alert("Please login and verify your email to access the dashboard.");
+                window.location.href = "login.html";
+            } else {
+                loadBookings(user.uid);
+            }
+        });
+
+        // Load bookings
+        async function loadBookings(userId) {
+            try {
+                const response = await fetch(`/api/bookings/${userId}`);
+                const bookings = await response.json();
+                const bookingsDiv = document.getElementById('bookings');
+                bookingsDiv.innerHTML = '<h1>Active Bookings</h1>';
+                if (bookings.length === 0) {
+                    bookingsDiv.innerHTML += '<p>No active bookings.</p>';
+                    return;
+                }
+                bookings.forEach(booking => {
+                    const statusColor = booking.status === 'paid' ? '#2e7d32' : '#ff9800';
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.style.borderLeft = `5px solid var(--primary)`;
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                            <div>
+                                <h3 style="margin:0">${booking.instrumentalist?.email || 'Instrumentalist'} (${booking.eventDetails})</h3>
+                                <p style="color:#666">Status: <span style="color:${statusColor}; font-weight:bold;">${booking.status} 🔒</span></p>
+                                <p>💰 Amount: ₦${booking.amount}</p>
+                            </div>
+                            ${booking.status === 'paid' ? `<button class="btn-action btn-confirm" onclick="confirmArrival('${booking._id}')">Confirm Attendance</button>` : ''}
+                        </div>
+                    `;
+                    bookingsDiv.appendChild(card);
+                });
+            } catch (err) {
+                console.error('Error loading bookings:', err);
+            }
+        }
+
+        // Load favorites
+        async function loadFavorites(userId) {
+            try {
+                const response = await fetch(`/api/favorites/${userId}`);
+                const favorites = await response.json();
+                const favoritesDiv = document.getElementById('favorites-list');
+                favoritesDiv.innerHTML = '';
+                if (favorites.length === 0) {
+                    favoritesDiv.innerHTML = '<p>No favorites yet. Save musicians from their profiles.</p>';
+                    return;
+                }
+                favorites.forEach(m => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                            <div>
+                                <h3 style="margin:0">${m.name} (${m.instrument})</h3>
+                                <p>📍 ${m.location}</p>
+                                <p>💰 ₦${m.rate}</p>
+                            </div>
+                            <button class="btn-action" onclick="window.location.href='profile.html?id=${m._id}'">View Profile</button>
+                        </div>
+                    `;
+                    favoritesDiv.appendChild(card);
+                });
+            } catch (err) {
+                console.error('Error loading favorites:', err);
+            }
+        }
+
+        // Tab switching
+        function showSection(sectionId, element) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            document.getElementById(sectionId).classList.add('active');
+            if (element) element.classList.add('active');
+
+            // Load content for section
+            const user = auth.currentUser;
+            if (user) {
+                if (sectionId === 'favorites') {
+                    loadFavorites(user.uid);
+                }
+            }
+        }
+
+        // Confirm attendance
+        async function confirmArrival(bookingId) {
+            if (confirm("Confirm that the musician has arrived and performed? This will release the funds to the artist.")) {
+                try {
+                    const response = await fetch('/api/confirm-attendance', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ bookingId })
+                    });
+                    if (response.ok) {
+                        alert("Attendance confirmed! Payment released to the musician.\nThank you for using GospelGig.");
+                        // Reload bookings
+                        const user = auth.currentUser;
+                        if (user) loadBookings(user.uid);
+                    } else {
+                        alert("Error confirming attendance. Please try again.");
+                    }
+                } catch (err) {
+                    console.error('Error:', err);
+                    alert("Network error. Please try again.");
+                }
+            }
+        }
+
+        // Logout
+        function handleLogout() {
+            if (confirm("Are you sure you want to logout?")) {
+                signOut(auth).then(() => {
+                    window.location.href = "login.html";
+                }).catch((error) => {
+                    console.error("Logout error:", error);
+                    alert("Logout failed. Please try again.");
+                });
+            }
+        }
+
+        // Make functions global
+        window.showSection = showSection;
+        window.confirmArrival = confirmArrival;
+        window.handleLogout = handleLogout;
+    </script>
+</body>
+</html>

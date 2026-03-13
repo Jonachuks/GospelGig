@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "mongodb": "3.6",
+    "mongoose": "^9.3.0",
+    "paystack-api": "^2.0.6"
+  }
+}

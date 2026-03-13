@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redirecting...</title>
+</head>
+<body>
+    <p>Redirecting...</p>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                if (!user.emailVerified) {
+                    alert('Please verify your email first. Check your inbox/spam.');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/user/${user.uid}`);
+                    if (!response.ok) throw new Error('Unable to fetch user role');
+                    const data = await response.json();
+
+                    if (data.role === 'instrumentalist') {
+                        window.location.href = '/pages/musician-dashboard.html';
+                    } else {
+                        window.location.href = '/pages/dashboard.html';
+                    }
+                } catch (err) {
+                    console.error(err);
+                    window.location.href = '/pages/dashboard.html';
+                }
+            } else {
+                window.location.href = '/pages/login.html';
+            }
+        });
+    </script>
+</body>
+</html>

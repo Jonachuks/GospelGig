@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help & Support - GospelGig</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; padding: 0; color: #333; }
+        .help-header { background: #000; color: white; padding: 50px 20px; text-align: center; }
+        .container { max-width: 800px; margin: -30px auto 50px; padding: 0 20px; }
+        
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        
+        details { border-bottom: 1px solid #eee; padding: 15px 0; cursor: pointer; }
+        summary { font-weight: bold; font-size: 1.1rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+        summary::after { content: '+'; color: #10b981; font-size: 1.5rem; }
+        details[open] summary::after { content: '−'; }
+        .answer { padding-top: 15px; color: #555; line-height: 1.6; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #374151; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        .btn-send { background: #10b981; color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1.1rem; transition: 0.2s; }
+        .btn-send:hover { background: #059669; }
+        .btn-send:disabled { background: #ccc; cursor: not-allowed; }
+
+        .success-message { display: none; background: #d1fae5; padding: 20px; border-radius: 10px; text-align: center; color: #065f46; margin-top: 20px; }
+        .error-message { display: none; color: #dc2626; text-align: center; margin-top: 10px; }
+
+        .auth-prompt { text-align: center; padding: 30px; background: #fff; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="help-header">
+        <h1>GospelGig Help Center</h1>
+        <p>Support for Churches, Event Organizers & Instrumentalists</p>
+    </div>
+
+    <div class="container" id="helpContent">
+        <!-- Will be shown/hidden by Firebase auth check -->
+
+        <!-- FAQ -->
+        <div class="card">
+            <h2>Frequently Asked Questions</h2>
+            
+            <details>
+                <summary>How does Escrow Payment work?</summary>
+                <div class="answer">
+                    When you book a musician, you pay the full amount into GospelGig's secure company account. 
+                    We hold the funds safely (escrow). The musician only gets paid (80%) after you click 
+                    "Confirm Attendance" on your dashboard once the event is successfully completed.
+                </div>
+            </details>
+
+            <details>
+                <summary>What if the musician doesn't show up?</summary>
+                <div class="answer">
+                    Do NOT click "Confirm Attendance". Immediately submit a dispute via the form below or email support.gospelgig@gmail.com. 
+                    We'll investigate (chat screenshots, calls, etc.) and refund you 100% if the musician failed to appear.
+                </div>
+            </details>
+
+            <details>
+                <summary>How long until musicians get paid?</summary>
+                <div class="answer">
+                    After you confirm attendance, musicians can request withdrawal. We process payouts to their Nigerian bank account 
+                    within 24 hours (usually faster). They keep 80% — GospelGig takes 20% commission.
+                </div>
+            </details>
+
+            <details>
+                <summary>Is it safe to book through GospelGig?</summary>
+                <div class="answer">
+                    Yes! We verify musicians with performance videos, contact details, and ratings. 
+                    Payments are protected by escrow — never pay directly to any musician outside the platform.
+                </div>
+            </details>
+
+            <details>
+                <summary>What if I need to cancel a booking?</summary>
+                <div class="answer">
+                    Cancellations are allowed, but last-minute cancels (less than 24 hours) incur a ₦1,000 fee. 
+                    Submit via the form below — we'll handle refunds or rescheduling.
+                </div>
+            </details>
+        </div>
+
+        <!-- Support Form (protected by auth) -->
+        <div id="supportSection" class="card" style="display: none;">
+            <h2>Contact Support / Report Issue</h2>
+            <p style="color: #666;">We'll respond within 24 hours. All emails go to support.gospelgig@gmail.com</p>
+
+            <form id="supportForm">
+                <input type="hidden" name="_subject" value="GospelGig Support Request">
+                <input type="hidden" name="_replyto" id="replyEmail">
+                <input type="hidden" name="_next" value="https://gospelgig.netlify.app/pages/help.html?success=true">
+
+                <div class="form-group">
+                    <label>Issue Type</label>
+                    <select name="Issue Type" required>
+                        <option value="">Select one</option>
+                        <option value="No-Show / Dispute">Musician No-Show / Dispute</option>
+                        <option value="Payment Issue">Payment / Transfer Problem</option>
+                        <option value="Booking Question">Booking or Scheduling Question</option>
+                        <option value="Account Issue">Login / Profile Issue</option>
+                        <option value="General">General Question / Feedback</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" name="Name" required placeholder="Your name">
+                </div>
+
+                <div class="form-group">
+                    <label>Email or Phone</label>
+                    <input type="text" name="Contact" id="contactInput" required placeholder="How should we reach you?">
+                </div>
+
+                <div class="form-group">
+                    <label>Message / Details</label>
+                    <textarea name="Message" rows="5" required placeholder="Describe your issue or question..."></textarea>
+                </div>
+
+                <!-- Honeypot anti-spam -->
+                <input type="text" name="_honey" style="display:none">
+
+                <button type="submit" class="btn-send">Send to support.gospelgig@gmail.com</button>
+            </form>
+
+            <div id="successMsg" class="success-message">
+                <h3>Message Sent!</h3>
+                <p>Thank you! Our team will reply soon to support.gospelgig@gmail.com.</p>
+            </div>
+        </div>
+
+        <!-- Guest view if not logged in -->
+        <div id="guestPrompt" class="card auth-prompt" style="display: none;">
+            <h2>Login Required for Support</h2>
+            <p>To submit a support request or dispute, please log in first.</p>
+            <a href="login.html" class="btn-send" style="display: inline-block; text-decoration: none; margin-top: 15px;">Go to Login</a>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="../index.html" style="color: #10b981; text-decoration: none;">← Back to Home</a>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const supportSection = document.getElementById('supportSection');
+        const guestPrompt = document.getElementById('guestPrompt');
+        const loadingDiv = document.getElementById('loading'); // if you add loading
+
+        onAuthStateChanged(auth, (user) => {
+            if (user && user.emailVerified) {
+                supportSection.style.display = 'block';
+                guestPrompt.style.display = 'none';
+            } else {
+                supportSection.style.display = 'none';
+                guestPrompt.style.display = 'block';
+            }
+        });
+
+        // FormSubmit.co handling (no extra fetch needed)
+        document.getElementById('supportForm').addEventListener('submit', (e) => {
+            const emailOrPhone = document.getElementById('contactInput').value.trim();
+            document.getElementById('replyEmail').value = emailOrPhone; // so reply goes to user
+
+            // Show success after submit (FormSubmit redirects via _next, but we show instant feedback)
+            setTimeout(() => {
+                document.getElementById('successMsg').style.display = 'block';
+                document.getElementById('supportForm').style.display = 'none';
+            }, 800); // slight delay for realism
+        });
+    </script>
+</body>
+</html>

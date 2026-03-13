@@ -1,0 +1,91 @@
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f4f7f6;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh; /* This centers it vertically on the screen */
+}
+
+.login-container {
+    width: 100%;
+    max-width: 400px;
+    padding: 20px;
+}
+
+.login-box {
+    background: white;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.back-home {
+    display: block;
+    text-align: left;
+    text-decoration: none;
+    font-size: 0.8rem;
+    color: #3498db;
+    margin-bottom: 20px;
+}
+
+h2 { color: #2c3e50; margin-bottom: 5px; }
+p { color: #7f8c8d; font-size: 0.9rem; margin-bottom: 30px; }
+
+.input-group {
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+.input-group label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    outline: none;
+}
+
+.input-group input:focus { border-color: #2c3e50; }
+
+.btn-login {
+    width: 100%;
+    padding: 14px;
+    background: #2c3e50;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.btn-login:hover { background: #34495e; }
+
+.login-footer {
+    margin-top: 25px;
+    font-size: 0.85rem;
+}
+
+.login-footer a { color: #3498db; text-decoration: none; }
+.forgot-pass { display: block; margin-top: 10px; }
+.register-link {
+    color: #3498db;
+    font-weight: bold;
+    text-decoration: underline; /* Keeps it looking like a link */
+    cursor: pointer;
+}
+
+.register-link:hover {
+    color: #2c3e50;
+    text-decoration: none; /* Removes underline on hover for a cleaner look */
+}

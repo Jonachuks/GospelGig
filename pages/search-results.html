@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GospelGig - Find Instrumentalists</title>
+    <link rel="stylesheet" href="../css/style.css"> 
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f9f9f9; margin: 0; padding: 20px; }
+        
+        .header-section { text-align: center; margin-bottom: 40px; }
+        #category-title { color: #333; font-size: 2rem; margin-bottom: 10px; }
+
+        .filter-section {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-section select, .filter-section input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .filter-section button {
+            padding: 10px 20px;
+            background: #000;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .filter-section button:hover { background: #333; }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .musician-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: 0.3s;
+            border: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .musician-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+
+        .musician-img { width: 100%; height: 200px; object-fit: cover; background-color: #eee; }
+
+        .card-info { padding: 20px; flex-grow: 1; }
+        
+        .category-tag { 
+            background: #fff4e6; color: #ff922b; padding: 4px 10px; 
+            border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase;
+        }
+
+        .musician-name { font-size: 1.25rem; margin: 10px 0 5px; color: #222; }
+        .location { color: #777; font-size: 0.9rem; margin-bottom: 15px; }
+
+        .price-row { 
+            display: flex; justify-content: space-between; align-items: center; 
+            border-top: 1px solid #eee; padding-top: 15px; 
+        }
+
+        .amount { font-size: 1.2rem; font-weight: bold; color: #2e7d32; }
+
+        .btn-view-profile {
+            background: #000; color: #fff; border: none; width: 100%;
+            padding: 12px; border-radius: 8px; cursor: pointer;
+            font-weight: 600; margin-top: 15px; transition: 0.2s;
+        }
+
+        .btn-view-profile:disabled {
+            background: #ccc; cursor: not-allowed;
+        }
+
+        .btn-view-profile:hover:not(:disabled) { background: #333; }
+        
+        .empty-state { text-align: center; grid-column: 1 / -1; padding: 50px; color: #888; }
+    </style>
+</head>
+<body>
+
+    <div class="header-section">
+        <h1 id="category-title">All Instrumentalists</h1>
+        <p>Book the best talent for your program</p>
+        
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <select id="instrument-filter">
+                <option value="">All Instruments</option>
+                <option value="guitar">Guitar</option>
+                <option value="piano">Piano</option>
+                <option value="drums">Drums</option>
+                <option value="bass">Bass</option>
+                <option value="vocals">Vocals</option>
+                <option value="saxophone">Saxophone</option>
+                <option value="trumpet">Trumpet</option>
+                <!-- Add more as needed -->
+            </select>
+            <input type="text" id="location-filter" placeholder="Enter location (e.g., Lagos)">
+            <button id="search-btn">Search</button>
+        </div>
+    </div>
+
+    <div id="results-list" class="results-grid">
+        <!-- Cards injected here -->
+    </div>
+
+    <script type="module">
+        // Firebase setup (same as other pages)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Helper to build the API URL
+        function buildApiUrl() {
+            const instrument = document.getElementById('instrument-filter').value;
+            const location = document.getElementById('location-filter').value;
+            const params = new URLSearchParams();
+            if (instrument) params.set('type', instrument);
+            if (location) params.set('location', location);
+            return `/api/instrumentalists?${params.toString()}`;
+        }
+
+        async function fetchMusicians() {
+            const response = await fetch(buildApiUrl());
+            if (!response.ok) {
+                throw new Error('Failed to fetch musicians');
+            }
+            return await response.json();
+        }
+
+        function renderMusicians(musicians, isAuthenticated = false) {
+            listContainer.innerHTML = "";
+
+            if (!musicians || musicians.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No ${selectedType || 'results'} found.</h3>
+                        <p>Try a different category or check back later.</p>
+                    </div>`;
+                return;
+            }
+
+            musicians.forEach(m => {
+                const card = document.createElement("div");
+                card.className = "musician-card";
+                card.innerHTML = `
+                    <img src="${m.profilePhoto || '../images/default.jpg'}" alt="${m.name}" class="musician-img">
+                    <div class="card-info">
+                        <span class="category-tag">${m.instrument || 'Instrumentalist'}</span>
+                        <h3 class="musician-name">${m.name}</h3>
+                        <p class="location">📍 ${m.location || 'Unknown'}</p>
+                        <div class="price-row">
+                            <span>Rate:</span>
+                            <span class="amount">₦${m.rate?.toLocaleString() || '--'}</span>
+                        </div>
+                        <button class="btn-view-profile" ${isAuthenticated ? '' : 'disabled'}>
+                            ${isAuthenticated ? 'View Profile' : 'Login to View Profile'}
+                        </button>
+                    </div>
+                `;
+
+                const button = card.querySelector('.btn-view-profile');
+                button.onclick = () => {
+                    if (!isAuthenticated) {
+                        window.location.href = 'login.html';
+                        return;
+                    }
+                    window.location.href = `profile.html?id=${m._id}`;
+                };
+
+                listContainer.appendChild(card);
+            });
+        }
+
+        async function init() {
+            // Set initial filters from URL params
+            const urlParams = new URLSearchParams(window.location.search);
+            const type = urlParams.get('type');
+            const location = urlParams.get('location');
+            if (type) document.getElementById('instrument-filter').value = type;
+            if (location) document.getElementById('location-filter').value = location;
+
+            // Update title
+            const instrument = document.getElementById('instrument-filter').value;
+            if (instrument) {
+                titleElement.innerText = instrument.charAt(0).toUpperCase() + instrument.slice(1) + "s Near You";
+            } else {
+                titleElement.innerText = "All Instrumentalists";
+            }
+
+            try {
+                const musicians = await fetchMusicians();
+                // Render default state as guest first, then update if user is authenticated
+                renderMusicians(musicians, false);
+
+                onAuthStateChanged(auth, (user) => {
+                    const isVerified = user && user.emailVerified;
+                    renderMusicians(musicians, isVerified);
+                });
+            } catch (err) {
+                console.error(err);
+                listContainer.innerHTML = `<div class="empty-state"><h3>Unable to load results.</h3><p>Please try again later.</p></div>`;
+            }
+
+            // Add event listener for search button
+            document.getElementById('search-btn').addEventListener('click', async () => {
+                try {
+                    const musicians = await fetchMusicians();
+                    renderMusicians(musicians, false);
+                    onAuthStateChanged(auth, (user) => {
+                        const isVerified = user && user.emailVerified;
+                        renderMusicians(musicians, isVerified);
+                    });
+                    // Update title
+                    const instrument = document.getElementById('instrument-filter').value;
+                    if (instrument) {
+                        titleElement.innerText = instrument.charAt(0).toUpperCase() + instrument.slice(1) + "s Near You";
+                    } else {
+                        titleElement.innerText = "All Instrumentalists";
+                    }
+                } catch (err) {
+                    console.error(err);
+                    listContainer.innerHTML = `<div class="empty-state"><h3>Unable to load results.</h3><p>Please try again later.</p></div>`;
+                }
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musician Profile - GospelGig</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; padding: 0; }
+        .container { max-width: 1100px; margin: 40px auto; display: grid; grid-template-columns: 2fr 1fr; gap: 30px; padding: 0 20px; }
+        
+        .profile-main { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .profile-header { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid #eee; padding-bottom: 20px; }
+        .profile-pic { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 4px solid #FFD700; }
+        
+        .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .video-placeholder { background: #000; height: 200px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; cursor: pointer; }
+
+        .review { border-bottom: 1px solid #eee; padding: 15px 0; }
+        .review-rating { color: #FFD700; font-size: 1.2rem; }
+        .review-comment { margin-top: 5px; color: #555; }
+
+        .rating-stars { font-size: 1.5rem; cursor: pointer; }
+        .rating-stars span { color: #ddd; }
+        .rating-stars span.selected { color: #FFD700; }
+
+        .booking-card { background: white; padding: 25px; border-radius: 15px; position: sticky; top: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); height: fit-content; }
+        .price-tag { font-size: 24px; font-weight: bold; color: #2e7d32; margin-bottom: 20px; }
+        .btn-confirm { width: 100%; background: #000; color: white; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .btn-confirm:disabled { background: #ccc; cursor: not-allowed; }
+        
+        .loading { text-align: center; padding: 50px; font-size: 1.2rem; color: #666; }
+
+        @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="profile-content">
+        <div class="loading">Loading profile...</div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const musicianId = urlParams.get('id');
+
+        const container = document.getElementById('profile-content');
+
+        async function fetchMusician() {
+            if (!musicianId) return null;
+            const res = await fetch(`/api/instrumentalist/${musicianId}`);
+            if (!res.ok) return null;
+            return await res.json();
+        }
+
+        async function fetchReviews(musicianId) {
+            const res = await fetch(`/api/reviews/${musicianId}`);
+            if (!res.ok) return [];
+            return await res.json();
+        }
+
+        let musician = null;
+        let reviews = [];
+
+        // Render profile (called twice: once for guest, once after auth check)
+        function renderProfile(isAuthenticated = false, user = null) {
+            if (!musician) {
+                container.innerHTML = `<div class="loading"><h1>Musician not found</h1><p>Sorry, we couldn't find that profile.</p></div>`;
+                return;
+            }
+
+            const reviewsHtml = reviews.map(r => `
+                <div class="review">
+                    <div class="review-rating">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+                    <div class="review-comment">${r.comment}</div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="profile-main">
+                    <div class="profile-header">
+                        <img src="${musician.profilePhoto || '../images/default.jpg'}" class="profile-pic" alt="${musician.name}" onerror="this.src='../images/default.jpg'">
+                        <div>
+                            <h1 style="margin:0">${musician.name}</h1>
+                            <p style="color:#777">Professional ${musician.instrument || 'Musician'} • 📍 ${musician.location || 'Unknown'}</p>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top:25px">
+                        <h3>About Me</h3>
+                        <p style="line-height:1.6; color:#444">${musician.bio || 'No bio available yet.'}</p>
+                    </div>
+
+                    <div style="margin-top:25px">
+                        <h3>Performance Videos</h3>
+                        <div class="gallery">
+                            <div class="video-placeholder">▶ Play Demo 1</div>
+                            <div class="video-placeholder">▶ Play Demo 2</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:25px" id="reviews-section">
+                        <h3>Reviews</h3>
+                        <div id="reviews-list">${reviewsHtml}</div>
+                        <div id="add-review" style="margin-top:20px; ${isAuthenticated ? 'display:block;' : 'display:none;'}">
+                            <h4>Add a Review</h4>
+                            <div class="rating-stars" id="rating-stars">
+                                <span data-rating="1">★</span>
+                                <span data-rating="2">★</span>
+                                <span data-rating="3">★</span>
+                                <span data-rating="4">★</span>
+                                <span data-rating="5">★</span>
+                            </div>
+                            <textarea id="review-comment" placeholder="Write your review..." rows="4" style="width:100%; margin:10px 0; padding:10px; border:1px solid #ddd; border-radius:5px;"></textarea>
+                            <button id="submit-review" style="padding:10px 20px; background:#000; color:#fff; border:none; border-radius:5px; cursor:pointer;">Submit Review</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="booking-card">
+                    <div class="price-tag">₦${musician.rate?.toLocaleString() || '--'} <span style="font-size:14px; color:#777">/ event</span></div>
+                    <button id="favorite-btn" style="width:100%; background:#fff; color:#000; border:1px solid #000; padding:10px; border-radius:8px; cursor:pointer; margin-bottom:20px; ${isAuthenticated ? '' : 'display:none;'}">Save to Favorites</button>
+                    <label>Event Date</label>
+                    <input type="date" id="event-date" min="${new Date().toISOString().split('T')[0]}" style="width:100%; padding:10px; margin: 10px 0 20px; border:1px solid #ddd; border-radius:5px;">
+                    
+                    <button class="btn-confirm" id="confirm-btn" ${isAuthenticated ? '' : 'disabled'}>
+                        ${isAuthenticated ? 'Book Now' : 'Login to Book'}
+                    </button>
+                    <p style="font-size:12px; color:#888; text-align:center; margin-top:15px;">You will be redirected to secure checkout to complete payment.</p>
+                </div>
+            `;
+
+            // Attach click handler only if authenticated
+            const confirmBtn = document.getElementById('confirm-btn');
+            const dateInput = document.getElementById('event-date');
+
+            if (isAuthenticated) {
+                // Handle favorite
+                document.getElementById('favorite-btn').addEventListener('click', async () => {
+                    try {
+                        await fetch(`/api/favorites/${musicianId}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ userId: user.uid })
+                        });
+                        alert('Added to favorites!');
+                    } catch (err) {
+                        alert('Failed to add to favorites.');
+                    }
+                });
+
+                confirmBtn.addEventListener('click', () => {
+                    const selectedDate = dateInput.value;
+                    if (!selectedDate) {
+                        alert("Please select a date for the event first! 🙏");
+                        return;
+                    }
+                    window.location.href = `checkout.html?musicianId=${musicianId}&date=${selectedDate}`;
+                });
+
+                // Handle rating stars
+                const stars = document.querySelectorAll('#rating-stars span');
+                let selectedRating = 0;
+                stars.forEach((star, index) => {
+                    star.addEventListener('click', () => {
+                        selectedRating = index + 1;
+                        stars.forEach((s, i) => {
+                            s.classList.toggle('selected', i < selectedRating);
+                        });
+                    });
+                });
+
+                // Handle submit review
+                document.getElementById('submit-review').addEventListener('click', async () => {
+                    const comment = document.getElementById('review-comment').value;
+                    if (!selectedRating || !comment.trim()) {
+                        alert('Please provide a rating and comment.');
+                        return;
+                    }
+                    try {
+                        await fetch('/api/reviews', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                musicianId,
+                                reviewerId: user.uid,
+                                rating: selectedRating,
+                                comment
+                            })
+                        });
+                        alert('Review submitted!');
+                        reviews = await fetchReviews(musicianId);
+                        renderProfile(isAuthenticated, user);
+                    } catch (err) {
+                        alert('Failed to submit review.');
+                    }
+                });
+            } else {
+                confirmBtn.addEventListener('click', () => {
+                    alert("Please login to book this musician.");
+                    window.location.href = "../pages/login.html";
+                });
+            }
+        }
+
+        async function init() {
+            musician = await fetchMusician();
+            reviews = await fetchReviews(musicianId);
+            renderProfile(false);
+
+            onAuthStateChanged(auth, (user) => {
+                const isVerified = user && user.emailVerified;
+                renderProfile(isVerified, user);
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>

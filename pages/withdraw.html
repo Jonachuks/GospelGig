@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Withdraw Earnings - GospelGig</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .withdraw-container { max-width: 450px; width: 100%; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        .balance-box { background: #e8f5e9; padding: 20px; border-radius: 8px; margin-bottom: 25px; text-align: center; }
+        .balance-box h1 { margin: 5px 0; color: #2e7d32; font-size: 2.2rem; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; color: #333; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        input:focus, select:focus { border-color: #2e7d32; outline: none; }
+        .btn-send { width: 100%; background: #2e7d32; color: white; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1.1rem; margin-top: 10px; }
+        .btn-send:disabled { background: #ccc; cursor: not-allowed; }
+        .notice { font-size: 0.85rem; color: #666; margin-top: 20px; line-height: 1.5; text-align: center; }
+        .error { color: #d32f2f; font-size: 0.9rem; margin-top: 5px; display: none; }
+        .logout-link { text-align: center; margin-top: 20px; }
+        .logout-link a { color: #d32f2f; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div class="withdraw-container">
+        <h2 style="margin-top:0; text-align:center;">Withdraw Earnings</h2>
+        
+        <div class="balance-box">
+            <span style="color: #4caf50; font-size: 0.95rem;">Available for Withdrawal (80% share)</span>
+            <h1>₦48,000</h1>
+        </div>
+
+        <form id="withdrawForm">
+            <div class="form-group">
+                <label>Amount to Withdraw (₦)</label>
+                <input type="number" id="amount" min="5000" placeholder="e.g. 10000" required>
+                <div id="amountError" class="error">Amount must be at least ₦5,000 and not more than your balance.</div>
+            </div>
+
+            <div class="form-group">
+                <label>Select Bank</label>
+                <input list="nigerian-banks" id="bank-input" placeholder="Type to search your bank..." required>
+                <datalist id="nigerian-banks">
+                    <option value="Access Bank">
+                    <option value="Citibank">
+                    <option value="Ecobank">
+                    <option value="Fidelity Bank">
+                    <option value="First Bank of Nigeria">
+                    <option value="First City Monument Bank (FCMB)">
+                    <option value="Guaranty Trust Bank (GTB)">
+                    <option value="Heritage Bank">
+                    <option value="Keystone Bank">
+                    <option value="Optimus Bank">
+                    <option value="Polaris Bank">
+                    <option value="Stanbic IBTC Bank">
+                    <option value="Standard Chartered Bank">
+                    <option value="Sterling Bank">
+                    <option value="Union Bank">
+                    <option value="United Bank for Africa (UBA)">
+                    <option value="Unity Bank">
+                    <option value="Wema Bank">
+                    <option value="Zenith Bank">
+                    <option value="Opay (Digital Services)">
+                    <option value="Kuda Bank">
+                    <option value="Moniepoint MFB">
+                    <option value="PalmPay">
+                    <option value="VFD Microfinance Bank (Vbank)">
+                    <option value="FairMoney MFB">
+                    <option value="Carbon">
+                </datalist>
+            </div>
+
+            <div class="form-group">
+                <label>Account Number (NUBAN - 10 digits)</label>
+                <input type="text" id="acc-number" maxlength="10" placeholder="0123456789" required pattern="\d{10}">
+                <div id="accError" class="error">Account number must be exactly 10 digits.</div>
+            </div>
+
+            <div class="form-group">
+                <label>Account Name (as registered with bank)</label>
+                <input type="text" id="acc-name" placeholder="As it appears on your bank" required>
+            </div>
+
+            <button type="submit" class="btn-send" id="submitBtn" disabled>Request Payout</button>
+        </form>
+
+        <p class="notice">
+            * Minimum withdrawal: ₦5,000<br>
+            * Processing time: within 24–48 hours (bank dependent)<br>
+            * Ensure attendance is confirmed before requesting
+        </p>
+
+        <div class="logout-link">
+            <a href="#" onclick="handleLogout()">Logout</a>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Protect page
+        onAuthStateChanged(auth, (user) => {
+            if (!user || !user.emailVerified) {
+                alert("Please login and verify your email to withdraw funds.");
+                window.location.href = "login.html";
+            }
+        });
+
+        // Form validation & submit
+        const form = document.getElementById('withdrawForm');
+        const amountInput = document.getElementById('amount');
+        const accInput = document.getElementById('acc-number');
+        const submitBtn = document.getElementById('submitBtn');
+        const balance = 48000; // Later fetch from Firebase/Firestore
+
+        function validateForm() {
+            const amount = parseInt(amountInput.value) || 0;
+            const acc = accInput.value.trim();
+
+            const amountValid = amount >= 5000 && amount <= balance;
+            const accValid = acc.length === 10 && /^\d{10}$/.test(acc);
+
+            submitBtn.disabled = !(amountValid && accValid);
+
+            // Show/hide error messages
+            document.getElementById('amountError').style.display = amountValid ? 'none' : 'block';
+            document.getElementById('accError').style.display = accValid ? 'none' : 'block';
+        }
+
+        amountInput.addEventListener('input', validateForm);
+        accInput.addEventListener('input', validateForm);
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (submitBtn.disabled) return;
+
+            const amount = amountInput.value;
+            alert(`Withdrawal request of ₦${amount} sent!\n\nWe will verify your bank details and process within 24–48 hours.`);
+
+            // Later: save to Firestore + call Paystack transfer API
+            // For now: redirect back
+            window.location.href = "musician-dashboard.html";
+        });
+
+        // Logout
+        function handleLogout() {
+            if (confirm("Are you sure you want to logout?")) {
+                signOut(auth).then(() => {
+                    window.location.href = "login.html";
+                }).catch((error) => {
+                    console.error("Logout error:", error);
+                    alert("Logout failed. Try again.");
+                });
+            }
+        }
+    </script>
+</body>
+</html>

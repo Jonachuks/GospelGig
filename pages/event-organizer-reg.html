@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizer Registration | GospelGig</title>
+    <link rel="stylesheet" href="../css/reg-style.css">
+</head>
+<body>
+
+    <div class="reg-container">
+        <div class="reg-box">
+            <a href="../pages/login.html" class="back-home">← Back to Login</a>
+            <h2>Organizer Registration</h2>
+            <p>Register to book professional instrumentalists for any event.</p>
+
+            <form id="organizer-signup-form">
+                <!-- Name & Category -->
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>Organizer/Company Name</label>
+                        <input type="text" id="company-name" placeholder="e.g. Grace Events or St. Paul's Church" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Primary Booking Interest</label>
+                        <select id="interest" required>
+                            <option value="">Choose one...</option>
+                            <option value="church">Church/Ministry</option>
+                            <option value="corporate">Corporate Events</option>
+                            <option value="private">Private (Birthday/Anniversary)</option>
+                            <option value="solemn">Solemn (Burial/Memorial)</option>
+                            <option value="concert">Concerts & Festivals</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Contact Info -->
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>Contact Person</label>
+                        <input type="text" id="contact-person" placeholder="Your Full Name" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Phone Number</label>
+                        <input type="tel" id="phone" placeholder="08012345678" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" placeholder="email@example.com" required>
+                </div>
+
+                <!-- Security -->
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>Create Password</label>
+                        <input type="password" id="password" placeholder="••••••••" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Confirm Password</label>
+                        <input type="password" id="confirm-password" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Event Location/Base City</label>
+                    <input type="text" id="city" placeholder="e.g. Ikeja, Lagos" required>
+                </div>
+
+                <button type="submit" class="btn-submit">Create Organizer Account</button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, sendEmailVerification } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        // Your Firebase config (same as musician page)
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const form = document.getElementById('organizer-signup-form');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (password !== confirmPassword) {
+                alert('Passwords do not match!');
+                return;
+            }
+
+            if (password.length < 6) {
+                alert('Password must be at least 6 characters long!');
+                return;
+            }
+
+            try {
+                // Create organizer account
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // Send verification email
+                await sendEmailVerification(user);
+
+                // Post to backend
+                await fetch('/api/register-user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: user.uid,
+                        email,
+                        role: 'organizer',
+                        name: document.getElementById('contact-person').value.trim(),
+                        phone: document.getElementById('phone').value.trim(),
+                        companyName: document.getElementById('company-name').value.trim(),
+                        city: document.getElementById('city').value.trim(),
+                        bio: `Organizer interested in ${document.getElementById('interest').value}`
+                    })
+                });
+
+                alert('Registration successful!\n\n' +
+                      'Please check your email (including spam/junk) for a verification link from Firebase.\n' +
+                      'Click the link to verify your account, then log in.');
+
+                // Optional: redirect to login page after alert
+                // window.location.href = '../pages/login.html';
+
+            } catch (error) {
+                console.error('Signup error:', error);
+
+                let message = 'Error during registration. Please try again.';
+                if (error.code === 'auth/email-already-in-use') {
+                    message = 'This email is already registered.';
+                } else if (error.code === 'auth/invalid-email') {
+                    message = 'Please enter a valid email address.';
+                } else if (error.code === 'auth/weak-password') {
+                    message = 'Password is too weak. Use at least 6 characters with letters and numbers.';
+                } else if (error.code === 'auth/operation-not-allowed') {
+                    message = 'Email signup is not enabled in Firebase. Contact support.';
+                }
+
+                alert(message);
+            }
+        });
+    </script>
+
+</body>
+</html>

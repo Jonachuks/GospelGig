@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Details - GospelGig</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; 
+            padding: 20px; display: flex; justify-content: center; min-height: 100vh; 
+        }
+        .form-container { 
+            width: 100%; max-width: 500px; background: white; padding: 30px; 
+            border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); 
+        }
+        h2 { border-bottom: 2px solid #FFD700; padding-bottom: 10px; margin-top: 0; text-align: center; }
+        .summary-box { 
+            background: #fff9db; padding: 15px; border-radius: 8px; margin-bottom: 25px; 
+            font-weight: bold; text-align: center; 
+        }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; color: #555; }
+        input, select, textarea { 
+            width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; 
+            box-sizing: border-box; font-size: 1rem; 
+        }
+        .time-row { display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; }
+        .time-row .form-group { flex: 1; min-width: 140px; }
+        .btn-submit { 
+            width: 100%; background: black; color: white; padding: 15px; border: none; 
+            border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1.1rem; 
+            margin-top: 15px; 
+        }
+        .btn-submit:disabled { background: #ccc; cursor: not-allowed; }
+        .error { color: #d32f2f; font-size: 0.9rem; margin-top: 5px; display: none; }
+        .loading { text-align: center; padding: 20px; color: #666; font-style: italic; }
+        .notice { font-size: 0.85rem; color: #666; margin-top: 20px; text-align: center; line-height: 1.5; }
+
+        @media (max-width: 500px) { .time-row { flex-direction: column; gap: 20px; } }
+    </style>
+</head>
+<body>
+
+    <div class="form-container">
+        <div id="loading" class="loading">Loading booking form...</div>
+
+        <form id="bookingForm" style="display: none;">
+            <h2>Event Details</h2>
+            <div class="summary-box">Booking for: <span id="musician-name-display">...</span></div>
+            
+            <!-- Hidden fields sent to Netlify -->
+            <input type="hidden" name="booked_musician" id="musician-hidden">
+            <input type="hidden" name="form-name" value="event-bookings">
+
+            <div class="form-group">
+                <label>Event Type</label>
+                <select id="event-type" name="event_type" required>
+                    <option value="">Select Event Type</option>
+                    <option value="Sunday Service">Sunday Service</option>
+                    <option value="Wedding/Party">Wedding / Birthday Party</option>
+                    <option value="Concert">Concert / Crusade</option>
+                    <option value="Burial">Burial</option>
+                </select>
+                <div id="eventTypeError" class="error">Please select an event type.</div>
+            </div>
+
+            <div class="form-group">
+                <label>Event Venue/Address</label>
+                <textarea id="venue" name="venue_address" rows="3" placeholder="Full Address of the Venue" required></textarea>
+                <div id="venueError" class="error">Please enter the venue address.</div>
+            </div>
+
+            <div class="time-row">
+                <div class="form-group">
+                    <label>Start Time</label>
+                    <select id="start-time" name="start_time" required></select>
+                </div>
+                <div class="form-group">
+                    <label>End Time</label>
+                    <select id="end-time" name="end_time" required></select>
+                </div>
+            </div>
+            <div id="timeError" class="error" style="display:none;">End time must be after start time.</div>
+
+            <button type="submit" class="btn-submit" id="submitBtn" disabled>Proceed to Checkout</button>
+        </form>
+
+        <p class="notice">
+            * Your booking will be sent to GospelGig for review.<br>
+            * Payment is held securely until the event is confirmed.
+        </p>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const container = document.getElementById('profile-content');
+        const loadingDiv = document.getElementById('loading');
+        const form = document.getElementById('bookingForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Protect page - only verified organizers can book
+        onAuthStateChanged(auth, (user) => {
+            if (!user || !user.emailVerified) {
+                alert("Please login and verify your email to make a booking.");
+                window.location.href = "login.html";
+            } else {
+                loadingDiv.style.display = 'none';
+                form.style.display = 'block';
+            }
+        });
+
+        // Get musician name from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const name = urlParams.get('name') || "Unknown Musician";
+        document.getElementById('musician-name-display').innerText = name;
+        document.getElementById('musician-hidden').value = name;
+
+        // Populate time dropdowns (AM/PM format)
+        const times = ["8:00 AM", "8:30 AM", "9:00 AM", "9:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", 
+                       "12:00 PM", "12:30 PM", "1:00 PM", "1:30 PM", "2:00 PM", "2:30 PM", "3:00 PM", "3:30 PM", 
+                       "4:00 PM", "4:30 PM", "5:00 PM", "5:30 PM", "6:00 PM", "6:30 PM", "7:00 PM", "7:30 PM", "8:00 PM"];
+        
+        const startSelect = document.getElementById('start-time');
+        const endSelect = document.getElementById('end-time');
+        
+        times.forEach(t => {
+            startSelect.innerHTML += `<option value="${t}">${t}</option>`;
+            endSelect.innerHTML += `<option value="${t}">${t}</option>`;
+        });
+
+        // Form validation
+        function validateForm() {
+            const eventType = document.getElementById('event-type').value;
+            const venue = document.getElementById('venue').value.trim();
+            const start = startSelect.value;
+            const end = endSelect.value;
+
+            const isValid = eventType && venue && start && end;
+
+            // Simple time check (end after start) - basic string compare for now
+            const timeValid = !start || !end || times.indexOf(end) > times.indexOf(start);
+
+            submitBtn.disabled = !(isValid && timeValid);
+
+            document.getElementById('eventTypeError').style.display = eventType ? 'none' : 'block';
+            document.getElementById('venueError').style.display = venue ? 'none' : 'block';
+            document.getElementById('timeError').style.display = timeValid ? 'none' : 'block';
+        }
+
+        // Re-validate on every change
+        form.querySelectorAll('input, select, textarea').forEach(el => {
+            el.addEventListener('input', validateForm);
+            el.addEventListener('change', validateForm);
+        });
+
+        // Handle form submission to Netlify Forms
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (submitBtn.disabled) return;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Submitting...";
+
+            try {
+                const formData = new FormData(form);
+                const response = await fetch("/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: new URLSearchParams(formData).toString()
+                });
+
+                if (response.ok) {
+                    alert("Booking details submitted successfully!\nRedirecting to checkout...");
+                    
+                    // Build checkout URL with params
+                    const start = startSelect.value;
+                    const end = endSelect.value;
+                    const checkoutURL = `checkout.html?name=${encodeURIComponent(name)}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+                    window.location.href = checkoutURL;
+                } else {
+                    throw new Error("Submission failed");
+                }
+            } catch (err) {
+                console.error("Form error:", err);
+                alert("There was an error submitting your booking. Please try again.");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Proceed to Checkout";
+            }
+        });
+
+        // Initial validation
+        validateForm();
+    </script>
+</body>
+</html>

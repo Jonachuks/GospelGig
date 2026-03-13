@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Escrow Checkout - GospelGig</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; 
+            padding: 20px; color: #333; min-height: 100vh; display: flex; justify-content: center; align-items: center; 
+        }
+        .checkout-container { 
+            width: 100%; max-width: 600px; background: white; padding: 40px; 
+            border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+        }
+        h2 { text-align: center; color: #2e7d32; margin-bottom: 10px; }
+        .escrow-notice { 
+            background: #e3f2fd; padding: 20px; border-radius: 10px; 
+            border-left: 5px solid #2196f3; margin-bottom: 30px; font-size: 0.95rem; line-height: 1.5; 
+        }
+        .summary { 
+            background: #f9fff9; padding: 20px; border-radius: 10px; margin-bottom: 30px; 
+            border: 1px solid #e8f5e9; 
+        }
+        .summary-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .summary-item:last-child { border-bottom: none; font-size: 1.3rem; font-weight: bold; color: #2e7d32; }
+        .bank-box { 
+            background: #fff9db; padding: 20px; border-radius: 10px; border: 1px dashed #fbc02d; 
+            margin: 30px 0; text-align: center; 
+        }
+        .bank-box p { margin: 8px 0; font-size: 1rem; }
+        .form-group { margin-bottom: 25px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; }
+        input[type="file"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
+        .slot-btn { padding: 10px 15px; border: 1px solid #ddd; border-radius: 5px; background: #f9f9f9; cursor: pointer; }
+        .slot-btn.selected { background: #000; color: #fff; }
+        .slot-btn:hover { background: #eee; }
+        .slot-btn.selected:hover { background: #333; }
+        .btn-confirm { 
+            width: 100%; background: #000; color: white; padding: 18px; border: none; 
+            border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1.2rem; 
+        }
+        .btn-confirm:disabled { background: #ccc; cursor: not-allowed; }
+        .notice, .error { font-size: 0.9rem; color: #666; text-align: center; margin-top: 20px; line-height: 1.5; }
+        .error { color: #d32f2f; display: none; }
+        .loading { text-align: center; padding: 60px; font-size: 1.2rem; color: #666; }
+    </style>
+</head>
+<body>
+
+    <div class="checkout-container">
+        <div id="loading" class="loading">Loading checkout...</div>
+
+        <div id="checkoutContent" style="display: none;">
+            <h2>Final Step: Payment</h2>
+            
+            <div class="escrow-notice">
+                <strong>🔒 GospelGig Escrow Protection:</strong><br>
+                We hold your full payment securely. Funds are only released to the musician <strong>after</strong> you confirm attendance on your dashboard.
+            </div>
+
+            <div class="summary">
+                <div class="summary-item"><span>Musician:</span> <strong id="musician-name">...</strong></div>
+                <div class="summary-item"><span>Schedule:</span> <span id="time-range">...</span></div>
+                <div class="summary-item"><span>Selected Slot:</span> <span id="selected-slot">None</span></div>
+                <div class="summary-item total"><span>Total Amount:</span> <span id="total-amount">₦0</span></div>
+            </div>
+
+            <div class="form-group">
+                <label>Select Available Time Slot:</label>
+                <div id="slots-container" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <!-- Slots will be loaded here -->
+                </div>
+            </div>
+
+            <div class="bank-box">
+                <p style="font-weight:bold; margin-top:0;">Secure Online Payment</p>
+                <p>We will redirect you to a secure checkout to complete payment. Your funds are held in escrow until you confirm attendance.</p>
+            </div>
+
+            <button class="btn-confirm" id="submitBtn">Proceed to Pay</button>
+
+            <p class="notice">
+                * Payouts to musician happen only after you confirm attendance<br>
+                * Verification takes 24–48 hours — we'll email you once confirmed
+            </p>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtwwAG26s6LooVLgz9AKCu4Y-fqXX55_E",
+            authDomain: "gospelgig8.firebaseapp.com",
+            projectId: "gospelgig8",
+            storageBucket: "gospelgig8.firebasestorage.app",
+            messagingSenderId: "272564429107",
+            appId: "1:272564429107:web:38c34b8e4555f5597c1e46",
+            measurementId: "G-V8TNQQ5KKG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const loadingDiv = document.getElementById('loading');
+        const contentDiv = document.getElementById('checkoutContent');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Protect page and show booking summary
+        let currentBooking = null;
+        let selectedSlot = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user || !user.emailVerified) {
+                alert("Please login and verify your email to complete payment.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            loadingDiv.style.display = 'none';
+            contentDiv.style.display = 'block';
+            await loadBookingSummary();
+        });
+
+        async function loadBookingSummary() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const musicianId = urlParams.get('musicianId');
+            const eventDate = urlParams.get('date');
+
+            if (!musicianId) {
+                document.getElementById('musician-name').innerText = 'Unknown Musician';
+                document.getElementById('time-range').innerText = eventDate || 'Not specified';
+                document.getElementById('total-amount').innerText = '––';
+                return;
+            }
+
+            const res = await fetch(`/api/instrumentalist/${musicianId}`);
+            if (!res.ok) {
+                document.getElementById('musician-name').innerText = 'Unable to load musician';
+                document.getElementById('time-range').innerText = eventDate || 'Not specified';
+                document.getElementById('total-amount').innerText = '––';
+                return;
+            }
+
+            const musician = await res.json();
+            const amount = musician.rate || 0;
+
+            document.getElementById('musician-name').innerText = musician.name;
+            document.getElementById('time-range').innerText = eventDate || 'Not specified';
+            document.getElementById('total-amount').innerText = amount.toLocaleString();
+
+            // Load availability
+            const availRes = await fetch(`/api/availability/${musicianId}`);
+            let availability = [];
+            if (availRes.ok) {
+                availability = await availRes.json();
+            }
+
+            renderSlots(availability, eventDate);
+
+            currentBooking = {
+                musicianId,
+                eventDate,
+                amount,
+                musicianName: musician.name
+            };
+        }
+
+        function renderSlots(availability, eventDate) {
+            const container = document.getElementById('slots-container');
+            container.innerHTML = '';
+
+            const dateObj = new Date(eventDate);
+            const dateStr = dateObj.toISOString().split('T')[0];
+
+            const dayAvailability = availability.find(a => new Date(a.date).toISOString().split('T')[0] === dateStr);
+            if (!dayAvailability || !dayAvailability.slots.length) {
+                container.innerHTML = '<p>No slots available for this date.</p>';
+                return;
+            }
+
+            dayAvailability.slots.forEach(slot => {
+                const btn = document.createElement('button');
+                btn.className = 'slot-btn';
+                btn.textContent = slot;
+                btn.onclick = () => {
+                    document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    selectedSlot = slot;
+                    document.getElementById('selected-slot').innerText = slot;
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // Checkout click (Paystack flow)
+        submitBtn.addEventListener('click', async () => {
+            if (!currentBooking || !selectedSlot) {
+                alert('Please select a time slot first.');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Redirecting...';
+
+            const user = auth.currentUser;
+            if (!user) {
+                alert('Please login first.');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/create-booking', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        organizerId: user.uid,
+                        instrumentalistId: currentBooking.musicianId,
+                        eventDetails: currentBooking.eventDate,
+                        amount: currentBooking.amount,
+                        email: user.email,
+                        selectedSlot
+                    })
+                });
+
+                const data = await response.json();
+                if (data.paymentUrl) {
+                    window.location.href = data.paymentUrl;
+                } else {
+                    throw new Error('Payment URL not received');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Unable to start checkout. Please try again.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Proceed to Pay';
+            }
+        });
+    </script>
+</body>
+</html>
